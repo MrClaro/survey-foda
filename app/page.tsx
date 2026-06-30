@@ -40,6 +40,7 @@ import {
   HeartHandshake,
   Droplets,
   Cookie,
+  Camera,
 } from "lucide-react";
 import {
   RankedPerson,
@@ -59,6 +60,24 @@ import { PanicModeExcel } from "@/components/PanicModeExcel";
 import { PickupExcuseGenerator } from "@/components/PickupExcuseGenerator";
 import { PersonDetails } from "@/components/PersonDetails";
 import { GoldCertificate } from "@/components/GoldCertificate";
+
+const fetishOptions = [
+  { icon: "🎭", label: "Roleplay" },
+  { icon: "🔗", label: "Dominação / Submissão" },
+  { icon: "🎤", label: "Dirty Talk" },
+  { icon: "🌙", label: "Ao Ar Livre" },
+  { icon: "🪞", label: "Frente do Espelho" },
+  { icon: "👅", label: "Oral Expert" },
+  { icon: "🤝", label: "Threesome / Swing" },
+  { icon: "📱", label: "Com Câmera" },
+  { icon: "🧣", label: "Vendado(a)" },
+  { icon: "⚡", label: "Rapidinha Surpresa" },
+  { icon: "🕯️", label: "Clima & Vela" },
+  { icon: "👠", label: "Fetiche de Pé" },
+  { icon: "🌊", label: "Na Água / Banho" },
+  { icon: "🎶", label: "Com Playlist" },
+  { icon: "💦", label: "Molhação Total" },
+];
 
 export default function Home() {
   const [viewMode, setViewMode] = useState<"survey" | "ranking">("survey");
@@ -95,6 +114,10 @@ export default function Home() {
     useState<RankedPerson | null>(null);
   const [showCertificate, setShowCertificate] = useState(false);
   const [isPanicMode, setIsPanicMode] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
+  const [fetishes, setFetishes] = useState<string[]>([]);
+  const [customFetish, setCustomFetish] = useState("");
+  const [showCustomFetish, setShowCustomFetish] = useState(false);
 
   const fetchRanking = async () => {
     setRankingLoading(true);
@@ -136,8 +159,46 @@ export default function Home() {
     setNps(10);
     setDuration("Tempo Regulamentar (10 a 30 min)");
     setSizeRating(10);
+    setImages([]);
+    setFetishes([]);
+    setCustomFetish("");
+    setShowCustomFetish(false);
     setErrors({});
   };
+
+  const compressImage = (file: File): Promise<string> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.createElement("img") as HTMLImageElement;
+        img.onload = () => {
+          const MAX = 900;
+          let { width, height } = img;
+          if (width > MAX || height > MAX) {
+            if (width > height) { height = Math.round(height * MAX / width); width = MAX; }
+            else { width = Math.round(width * MAX / height); height = MAX; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.65));
+        };
+        img.src = e.target!.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const slots = 5 - images.length;
+    const compressed = await Promise.all(files.slice(0, slots).map(compressImage));
+    setImages((prev) => [...prev, ...compressed]);
+    e.target.value = "";
+  };
+
+  const removeImage = (idx: number) =>
+    setImages((prev) => prev.filter((_, i) => i !== idx));
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
@@ -196,6 +257,8 @@ export default function Home() {
           sizeRating,
           foreplay,
           sweatLevel,
+          fetishes: fetishes.join(", "),
+          images,
         }),
       });
 
@@ -942,6 +1005,120 @@ export default function Home() {
 
 
 
+                  {/* Fetiches Realizados */}
+                  <div className="space-y-2.5">
+                    <label className="text-sm font-bold text-zinc-300 flex items-center gap-1.5 flex-wrap">
+                      <Cookie className="size-4 text-rose-500" /> Fetiches Realizados:
+                      <span className="text-[10px] text-zinc-600 font-normal">(opcional)</span>
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {fetishOptions.map((opt) => {
+                        const selected = fetishes.includes(opt.label);
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() =>
+                              setFetishes((prev) =>
+                                selected
+                                  ? prev.filter((f) => f !== opt.label)
+                                  : [...prev, opt.label]
+                              )
+                            }
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all duration-200 ${
+                              selected
+                                ? "bg-rose-500/15 border-rose-500 text-rose-400"
+                                : "bg-zinc-950/40 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
+                            }`}
+                          >
+                            <span>{opt.icon}</span>
+                            <span>{opt.label}</span>
+                            {selected && <Check className="size-3" />}
+                          </button>
+                        );
+                      })}
+                      {/* Chip "Outro" */}
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomFetish((v) => !v)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all duration-200 ${
+                          showCustomFetish
+                            ? "bg-rose-500/15 border-rose-500 text-rose-400"
+                            : "bg-zinc-950/40 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
+                        }`}
+                      >
+                        <span>✏️</span>
+                        <span>Outro</span>
+                      </button>
+                    </div>
+
+                    {showCustomFetish && (
+                      <div className="flex gap-2 mt-1">
+                        <input
+                          type="text"
+                          value={customFetish}
+                          onChange={(e) => setCustomFetish(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              const val = customFetish.trim();
+                              if (val && !fetishes.includes(val)) {
+                                setFetishes((prev) => [...prev, val]);
+                              }
+                              setCustomFetish("");
+                            }
+                          }}
+                          placeholder="Digite e pressione Enter..."
+                          className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-rose-500/60"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const val = customFetish.trim();
+                            if (val && !fetishes.includes(val)) {
+                              setFetishes((prev) => [...prev, val]);
+                            }
+                            setCustomFetish("");
+                          }}
+                          className="px-3 py-1.5 bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-bold rounded-xl hover:bg-rose-500/25 transition-colors"
+                        >
+                          Adicionar
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Fetiches customizados adicionados */}
+                    {fetishes.filter((f) => !fetishOptions.some((o) => o.label === f)).length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        {fetishes
+                          .filter((f) => !fetishOptions.some((o) => o.label === f))
+                          .map((f) => (
+                            <span
+                              key={f}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border bg-rose-500/15 border-rose-500 text-rose-400 text-xs font-bold"
+                            >
+                              ✏️ {f}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFetishes((prev) => prev.filter((x) => x !== f))
+                                }
+                                className="hover:text-white transition-colors"
+                              >
+                                <X className="size-3" />
+                              </button>
+                            </span>
+                          ))}
+                      </div>
+                    )}
+
+                    {fetishes.length > 0 && (
+                      <p className="text-[10px] text-rose-500/70 font-bold">
+                        {fetishes.length} fetiche{fetishes.length > 1 ? "s" : ""} selecionado{fetishes.length > 1 ? "s" : ""}
+                      </p>
+                    )}
+                  </div>
+
                   {/* O que surpreendeu (OBRIGATÓRIO) */}
                   <div className="space-y-1.5" id="surprisedPart">
                     <label className="text-sm font-bold text-zinc-300 flex items-center gap-1.5 flex-wrap">
@@ -1094,6 +1271,50 @@ export default function Home() {
                           placeholder="Ex: Motel, Carro, Cama..."
                           className="w-full bg-zinc-950 border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-zinc-100 placeholder-zinc-700 h-11"
                         />
+                      </div>
+                    </div>
+
+                    {/* Relatos da Foda - Upload de Imagens */}
+                    <div className="space-y-2">
+                      <label className="text-[11px] font-bold text-zinc-400 flex items-center gap-1.5">
+                        <Camera className="size-3 text-rose-400" /> Relatos da Foda
+                        <span className="text-zinc-600 font-normal">· máx. 5 fotos</span>
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {images.map((img, idx) => (
+                          <div
+                            key={idx}
+                            className="relative w-16 h-16 rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 group"
+                          >
+                            <img
+                              src={img}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeImage(idx)}
+                              className="absolute inset-0 bg-zinc-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                            >
+                              <X className="size-4 text-white" />
+                            </button>
+                          </div>
+                        ))}
+                        {images.length < 5 && (
+                          <label className="w-16 h-16 rounded-xl border border-dashed border-zinc-700 hover:border-rose-500/50 bg-zinc-950/40 hover:bg-zinc-900/60 flex flex-col items-center justify-center cursor-pointer transition-all text-zinc-600 hover:text-zinc-400">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              className="hidden"
+                              onChange={handleImageUpload}
+                            />
+                            <Camera className="size-7 mb-0.5" />
+                            <span className="text-[9px] font-bold">
+                              {images.length}/5
+                            </span>
+                          </label>
+                        )}
                       </div>
                     </div>
 

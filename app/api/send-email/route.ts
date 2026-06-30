@@ -28,6 +28,8 @@ export async function POST(request: Request) {
       sizeRating,
       foreplay,
       sweatLevel,
+      fetishes,
+      images,
     } = body;
 
     const emailSubject = `🔥 Nova avaliação de satisfação para: ${personName} (${personNickname || "Sem apelido"})!`;
@@ -207,23 +209,29 @@ ${emailHtml}
         await sql`ALTER TABLE ratings ADD COLUMN IF NOT EXISTS size_rating INTEGER;`;
         await sql`ALTER TABLE ratings ADD COLUMN IF NOT EXISTS foreplay VARCHAR(100);`;
         await sql`ALTER TABLE ratings ADD COLUMN IF NOT EXISTS sweat_level VARCHAR(100);`;
+        await sql`ALTER TABLE ratings ADD COLUMN IF NOT EXISTS fetishes TEXT;`;
+        await sql`ALTER TABLE ratings ADD COLUMN IF NOT EXISTS images TEXT;`;
 
         const npsValue = nps !== undefined ? Number(nps) : null;
         const sizeRatingValue = sizeRating !== undefined && sizeRating !== null ? Number(sizeRating) : null;
 
         // Salva o voto completo no banco de dados
+        const imagesJson = Array.isArray(images) && images.length > 0
+          ? JSON.stringify(images)
+          : null;
+
         await sql`INSERT INTO ratings (
           person_id, rating, nps, duration, rhythm, noise_level, climax, aftercare,
           surprised_part, pleased_part, respondent_name, meeting_location, extra_comments,
-          size_rating, foreplay, sweat_level
+          size_rating, foreplay, sweat_level, fetishes, images
         ) VALUES (
-          ${personId}, 
-          ${Number(rating)}, 
-          ${npsValue}, 
-          ${duration || null}, 
-          ${rhythm || null}, 
-          ${noiseLevel || null}, 
-          ${climax || null}, 
+          ${personId},
+          ${Number(rating)},
+          ${npsValue},
+          ${duration || null},
+          ${rhythm || null},
+          ${noiseLevel || null},
+          ${climax || null},
           ${aftercare || null},
           ${surprisedPart || null},
           ${pleasedPart || null},
@@ -232,7 +240,9 @@ ${emailHtml}
           ${extraComments || null},
           ${sizeRatingValue},
           ${foreplay || null},
-          ${sweatLevel || null}
+          ${sweatLevel || null},
+          ${fetishes || null},
+          ${imagesJson}
         )`;
       } catch (dbError) {
         console.error("Erro ao salvar nota no banco de dados Postgres:", dbError);
